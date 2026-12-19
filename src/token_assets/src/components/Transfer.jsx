@@ -3,7 +3,6 @@ import { Principal } from "@dfinity/principal";
 import { token } from "../../../declarations/token";
 
 function Transfer() {
-
   const [ recipientId, setId ] = useState("");
   const [ amount, setAmount ] = useState( "" );
   const [ isDisabled, setDisabled ] = useState( false );
@@ -11,16 +10,38 @@ function Transfer() {
   const [ isHidden, setHidden ] = useState( true );
 
   async function handleClick() {
+    let recipient;
+    try {
+      recipient = Principal.fromText( recipientId.trim() );
+    } catch ( err ) {
+      setFeedback( "Enter a valid recipient Principal ID." );
+      setHidden( false );
+      return;
+    }
+
+    const trimmedAmount = amount.trim();
+    const amountToTransfer = Number( trimmedAmount );
+    if ( !/^\d+$/.test( trimmedAmount ) || !Number.isSafeInteger( amountToTransfer ) || amountToTransfer <= 0 ) {
+      setFeedback( "Enter a positive whole-number amount." );
+      setHidden( false );
+      return;
+    }
+
     setDisabled( true );
     setHidden( true );
-    const recipient = Principal.fromText( recipientId );
-    const amountToTransfer = Number( amount );
-    const result = await token.transfer( recipient, amountToTransfer );
-    setFeedback( result );
-    setHidden( false );
-    setDisabled( false );
-    setAmount( "" );
-    setId( "" );
+    try {
+      const result = await token.transfer( recipient, amountToTransfer );
+      setFeedback( result );
+      if ( result === "Success" ) {
+        setAmount( "" );
+        setId( "" );
+      }
+    } catch ( err ) {
+      setFeedback( "Transfer failed. Check that the canister is running." );
+    } finally {
+      setDisabled( false );
+      setHidden( false );
+    }
   }
 
   return (
@@ -46,6 +67,8 @@ function Transfer() {
               <input
                 type="number"
                 id="amount"
+                min="1"
+                step="1"
                 value={ amount }
                 onChange={(e) => setAmount( e.target.value )}
               />

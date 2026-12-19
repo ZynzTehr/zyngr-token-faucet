@@ -5,7 +5,7 @@ function Header() {
     <header>
       <div className="blue window" id="logo">
         <h1>
-          <span role="img" aria-label="tap emoji">
+          <span role="img" aria-label="gem emoji">
             💎
           </span>
           DSurv
