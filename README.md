@@ -3,6 +3,14 @@
 Motoko token canister (`ZYNGR`, total supply `1,000,000,000`) and React frontend
 built on the Internet Computer (DFINITY `dfx 0.8.4`), without Internet Identity.
 
+## Live Preview
+
+Static frontend preview (GitHub Pages):
+[ZYNGR Token Faucet](https://zynztehr.github.io/zyngr-token-faucet/)
+
+GitHub Pages serves the built UI only; there is no live Motoko canister behind
+it, so faucet, balance, and transfer requests return offline errors there.
+
 ## Local Setup
 
 1. Install Node.js and `dfx` (`0.8.4` matches `dfx.json`).
