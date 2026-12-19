@@ -1,86 +1,100 @@
-# Check your Balance
+# ZYNGR Token Faucet
+
+Motoko token canister (`ZYNGR`, total supply `1,000,000,000`) and React frontend built on the Internet Computer (DFINITY `dfx 0.8.4`), without Internet Identity.
+
+## Local Setup
+
+1. Install Node.js and `dfx` (`0.8.4` matches `dfx.json`).
+2. Copy `.env.example` to `.env` and set your own `OWNER_PRINCIPAL` (`.env` is gitignored):
+   ```sh
+   cp .env.example .env
+   ```
+3. Install dependencies:
+   ```sh
+   npm ci --legacy-peer-deps
+   ```
+   `--legacy-peer-deps` is currently required because `@dfinity/agent` and `@dfinity/principal` are pinned at `0.10.3` while `@dfinity/auth-client`, `@dfinity/authentication`, and `@dfinity/identity` resolved to `0.10.4`.
+4. Build the frontend:
+   ```sh
+   npm run build
+   ```
+   When `.dfx/` exists, `prebuild` syncs Candid declarations from `.dfx/` into `src/declarations/`. On a fresh clone without `.dfx/`, it keeps the checked-in `src/declarations/`.
+5. Run locally with a replica (requires `dfx`):
+   ```sh
+   dfx start --background
+   dfx deploy
+   npm start
+   ```
+
+## Check Your Balance
 
 1. Find out your principal id:
+   ```sh
+   dfx identity get-principal
+   ```
+2. Save it in `.env` as `OWNER_PRINCIPAL` (never commit `.env`), or load it into your shell:
+   ```sh
+   source .env
+   OWNER_PUBLIC_KEY="principal \"${OWNER_PRINCIPAL}\""
+   ```
+   *(Or directly from `dfx`: `OWNER_PUBLIC_KEY="principal \"$( dfx identity get-principal )\""`.)*
+3. Check that it worked:
+   ```sh
+   echo "$OWNER_PUBLIC_KEY"
+   ```
+4. Check the owner's balance:
+   ```sh
+   dfx canister call token balanceOf "( $OWNER_PUBLIC_KEY )"
+   ```
 
-```
-dfx identity get-principal
-```
+## Charge the Canister
 
-2. Save it somewhere.
-
-e.g. My principal id is: gbdev-tyqsv-hnvqv-7mgz4-4kcfl-wbv6x-6khez-y56gq-uohqs-quomc-uqe
-
-mine is: gs5la-grl5n-5vidx-2mw24-nyacp-urvic-v2a7h-mw7xy-ctnpy-akvj4-mae
-
-3. Format and store it in a command line variable:
-```
-OWNER_PUBLIC_KEY="principal \"$( \dfx identity get-principal )\""
-```
-
-4. Check that step 3 worked by printing it out:
-```
-echo $OWNER_PUBLIC_KEY
-```
-
-5. Check the owner's balance:
-```
-dfx canister call token balanceOf "( $OWNER_PUBLIC_KEY )"
-```
-
-# Charge the Canister
-
+The faucet pays out via a self-call to `transfer`, so the `token` canister needs its own token balance before `payOut()` can fund users.
 
 1. Check canister ID:
-```
-dfx canister id token
-```
-
+   ```sh
+   dfx canister id token
+   ```
 2. Save canister ID into a command line variable:
-```
-CANISTER_PUBLIC_KEY="principal \"$( \dfx canister id token )\""
-```
-
-3. Check canister ID has been successfully saved:
-```
-echo $CANISTER_PUBLIC_KEY
-```
-
+   ```sh
+   CANISTER_PUBLIC_KEY="principal \"$( dfx canister id token )\""
+   ```
+3. Check that it worked:
+   ```sh
+   echo "$CANISTER_PUBLIC_KEY"
+   ```
 4. Transfer half a billion tokens to the canister Principal ID:
-```
-dfx canister call token transfer "($CANISTER_PUBLIC_KEY, 500_000_000)"
-```
+   ```sh
+   dfx canister call token transfer "($CANISTER_PUBLIC_KEY, 500_000_000)"
+   ```
 
-# Deploy the Project to the Live IC Network
+## Deploy to the Live IC Network
+
+Deploying to `--network ic` consumes cycles (real cost). Only run this when you intentionally want to fund and deploy live canisters.
 
 1. Create and deploy canisters:
+   ```sh
+   dfx deploy --network ic
+   ```
+2. Check and store the live canister ID:
+   ```sh
+   dfx canister --network ic id token
+   LIVE_CANISTER_KEY="principal \"$( dfx canister --network ic id token )\""
+   echo "$LIVE_CANISTER_KEY"
+   ```
+3. Transfer some tokens to the live canister:
+   ```sh
+   dfx canister --network ic call token transfer "($LIVE_CANISTER_KEY, 50000000)"
+   ```
+4. Get the live frontend canister ID:
+   ```sh
+   dfx canister --network ic id token_assets
+   ```
+5. Open `https://<token_assets_canister_id>.raw.ic0.app`.
 
-```
-dfx deploy --network ic
-```
+## Known Limitations
 
-2. Check the live canister ID:
-```
-dfx canister --network ic id token
-```
-
-3. Save the live canister ID to a command line variable:
-```
-LIVE_CANISTER_KEY="principal \"$( \dfx canister --network ic id token )\""
-```
-
-4. Check that it worked:
-```
-echo $LIVE_CANISTER_KEY
-```
-
-5. Transfer some tokens to the live canister:
-```
-dfx canister --network ic call token transfer "($LIVE_CANISTER_KEY, 50_000_000)"
-```
-
-6. Get live canister front-end id:
-```
-dfx canister --network ic id token_assets
-```
-7. Copy the id from step 6 and add .raw.ic0.app to the end to form a URL.
-e.g. zdv65-7qaaa-aaaai-qibdq-cai.raw.ic0.app
+- **No Internet Identity**: Every browser visitor calls the canister as the anonymous principal (`2vxsx-fae`), so once one visitor claims from the faucet, everyone gets `"You already claimed tokens"`.
+- **Hardcoded canister owner**: `src/token/main.mo` still hardcodes the initial `owner` principal because changing it to an init parameter requires `dfx`/`moc` to recompile and regenerate `src/declarations/`.
+- **Canister `payOut()` concurrency**: `payOut()` checks `balances.get(msg.caller) == null` before `await transfer(msg.caller, amount)`, so simultaneous requests from the same caller can race across the async boundary.
+- **CI scope**: GitHub Actions runs frontend webpack builds only (`dfx`/`moc` are not installed in CI).
