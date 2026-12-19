@@ -16,13 +16,15 @@ actor Token {
     if (balances.size() < 1) {
         balances.put(owner, totalSupply);
     }
-    public query func balanceOf(who : Principal) : async Nat {
-        let balance : Nat = switch (balances.get(who)) {
+    private func getBalance(who : Principal) : Nat {
+        switch (balances.get(who)) {
             case null 0;
             case (?result) result;
         };
+    };
 
-        return balance;
+    public query func balanceOf(who : Principal) : async Nat {
+        return getBalance(who);
     };
 
     public query func getSymbol() : async Text {
@@ -41,12 +43,12 @@ actor Token {
     };
 
     public shared(msg) func transfer(to : Principal, amount : Nat) : async Text {
-        let fromBalance = await balanceOf(msg.caller);
-        if (fromBalance > amount) {
+        let fromBalance = getBalance(msg.caller);
+        if (fromBalance >= amount) {
             let newBalanceFrom : Nat = fromBalance - amount;
             balances.put(msg.caller, newBalanceFrom);
 
-            let toBalance = await balanceOf(to);
+            let toBalance = getBalance(to);
             let newBalanceTo : Nat = toBalance + amount;
             balances.put(to, newBalanceTo);
 

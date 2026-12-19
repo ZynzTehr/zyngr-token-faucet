@@ -13,7 +13,7 @@
     "prebuild": "npm run copy:types",
     "start": "webpack serve --mode development --env development",
     "prestart": "npm run copy:types",
-    "copy:types": "rsync -avr .dfx/$(echo ${DFX_NETWORK:-'**'})/canisters/** --exclude='assets/' --exclude='idl/' --exclude='*.wasm' --delete src/declarations"
+    "copy:types": "if [ -d .dfx ]; then rsync -avr .dfx/$(echo ${DFX_NETWORK:-'**'})/canisters/** --exclude='assets/' --exclude='idl/' --exclude='*.wasm' --delete src/declarations; else echo 'No .dfx directory found; keeping existing src/declarations.'; fi"
   },
   "devDependencies": {
     "@dfinity/agent": "0.10.3",
@@ -51,8 +51,6 @@
     "@dfinity/auth-client": "^0.10.3",
     "@dfinity/authentication": "^0.10.3",
     "@dfinity/identity": "^0.10.3",
-    "lit-html": "^1.4.1",
-    "ts-loader": "^9.2.3",
-    "typescript": "^4.3.5"
+    "lit-html": "^1.4.1"
 }
 }

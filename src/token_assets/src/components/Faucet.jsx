@@ -1,18 +1,31 @@
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { token } from "../../../declarations/token";
 
 function Faucet() {
-
   const [ isDisabled, setDisabled ] = useState( false );
   const [ message, setMessage ] = useState( "Gimme gimme" );
-  async function handleClick(event) {
+  const resetTimer = useRef( null );
+
+  useEffect(() => {
+    return () => {
+      if ( resetTimer.current ) {
+        clearTimeout( resetTimer.current );
+      }
+    };
+  }, []);
+
+  async function handleClick() {
     setDisabled( true );
-    const result = await token.payOut();
-    setMessage(result);
-    setTimeout(() => {
-      setDisabled(false);
-      setMessage("Gimme gimme");
-    }, 5000);
+    try {
+      const result = await token.payOut();
+      setMessage( result );
+    } catch ( err ) {
+      setMessage( "Request failed" );
+    }
+    resetTimer.current = setTimeout(() => {
+      setDisabled( false );
+      setMessage( "Gimme gimme" );
+    }, 5000 );
   }
 
   return (
@@ -23,7 +36,7 @@ function Faucet() {
         </span>
         Faucet
       </h2>
-      <label>Get your free ZYNGR tokens here! Claim 10,000 Z tokens to your account.</label>
+      <label>Get your free ZYNGR tokens here! Claim 10,000 ZYNGR tokens to your account.</label>
       <p className="trade-buttons">
         <button id="btn-payout" onClick={handleClick} disabled={isDisabled}>
           {message}
