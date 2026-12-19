@@ -11,6 +11,8 @@ Static frontend preview (GitHub Pages):
 GitHub Pages serves the built UI only; there is no live Motoko canister behind
 it, so faucet, balance, and transfer requests return offline errors there.
 
+![ZYNGR Token Faucet preview](screenshot.png)
+
 ## Local Setup
 
 1. Install Node.js and `dfx` (`0.8.4` matches `dfx.json`).
